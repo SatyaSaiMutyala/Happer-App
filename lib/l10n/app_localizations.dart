@@ -2375,7 +2375,7 @@ abstract class AppLocalizations {
   /// No description provided for @continueButton.
   ///
   /// In en, this message translates to:
-  /// **'CONTINUE →'**
+  /// **'Continue'**
   String get continueButton;
 
   /// No description provided for @paymentFailed.
@@ -5702,6 +5702,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request timed out. Please try again.'**
   String get networkTimeout;
+
+  /// No description provided for @addProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Products'**
+  String get addProductsTitle;
+
+  /// No description provided for @missionProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission Products'**
+  String get missionProductsTitle;
+
+  /// No description provided for @missionProductsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an active mission and add its products'**
+  String get missionProductsSubtitle;
+
+  /// No description provided for @missionProductsSelectedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} selected · {count} products'**
+  String missionProductsSelectedSubtitle(String name, int count);
+
+  /// No description provided for @happerCatalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Happer Catalog'**
+  String get happerCatalogTitle;
+
+  /// No description provided for @happerCatalogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and add products from the entire Happer brand catalog'**
+  String get happerCatalogSubtitle;
+
+  /// No description provided for @selectProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Products'**
+  String get selectProductsTitle;
+
+  /// No description provided for @activeMissionsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Missions'**
+  String get activeMissionsTab;
+
+  /// No description provided for @chooseAMissionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Mission'**
+  String get chooseAMissionLabel;
+
+  /// No description provided for @viewAllMissionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'View all missions ({count})'**
+  String viewAllMissionsLabel(int count);
+
+  /// No description provided for @comingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming Soon'**
+  String get comingSoonTitle;
+
+  /// No description provided for @happerCatalogComingSoonMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing the Happer catalog here is coming soon.'**
+  String get happerCatalogComingSoonMessage;
+
+  /// No description provided for @noActiveMissionsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No active missions right now'**
+  String get noActiveMissionsMessage;
+
+  /// No description provided for @failedToLoadMissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load missions. Please try again.'**
+  String get failedToLoadMissions;
 }
 
 class _AppLocalizationsDelegate

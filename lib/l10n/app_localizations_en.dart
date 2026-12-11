@@ -1210,7 +1210,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cgvLabel => 'General Terms of Sale';
 
   @override
-  String get continueButton => 'CONTINUE →';
+  String get continueButton => 'Continue';
 
   @override
   String get paymentFailed => 'Payment failed';
@@ -3043,4 +3043,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkTimeout => 'Request timed out. Please try again.';
+
+  @override
+  String get addProductsTitle => 'Add Products';
+
+  @override
+  String get missionProductsTitle => 'Mission Products';
+
+  @override
+  String get missionProductsSubtitle =>
+      'Choose an active mission and add its products';
+
+  @override
+  String missionProductsSelectedSubtitle(String name, int count) {
+    return '$name selected · $count products';
+  }
+
+  @override
+  String get happerCatalogTitle => 'Happer Catalog';
+
+  @override
+  String get happerCatalogSubtitle =>
+      'Search and add products from the entire Happer brand catalog';
+
+  @override
+  String get selectProductsTitle => 'Select Products';
+
+  @override
+  String get activeMissionsTab => 'Active Missions';
+
+  @override
+  String get chooseAMissionLabel => 'Choose a Mission';
+
+  @override
+  String viewAllMissionsLabel(int count) {
+    return 'View all missions ($count)';
+  }
+
+  @override
+  String get comingSoonTitle => 'Coming Soon';
+
+  @override
+  String get happerCatalogComingSoonMessage =>
+      'Browsing the Happer catalog here is coming soon.';
+
+  @override
+  String get noActiveMissionsMessage => 'No active missions right now';
+
+  @override
+  String get failedToLoadMissions =>
+      'Failed to load missions. Please try again.';
 }

@@ -964,5 +964,32 @@
   "profileCollected": "RÉCUPÉRÉ",
 
   "networkNoInternet": "Pas de connexion internet. Veuillez vérifier votre réseau.",
-  "networkTimeout": "La requête a expiré. Veuillez réessayer."
+  "networkTimeout": "La requête a expiré. Veuillez réessayer.",
+
+  "addProductsTitle": "Ajouter des produits",
+  "missionProductsTitle": "Produits de mission",
+  "missionProductsSubtitle": "Choisissez une mission active et ajoutez ses produits",
+  "missionProductsSelectedSubtitle": "{name} sélectionnée · {count} produits",
+  "@missionProductsSelectedSubtitle": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "happerCatalogTitle": "Catalogue Happer",
+  "happerCatalogSubtitle": "Recherchez et ajoutez des produits du catalogue complet des marques Happer",
+  "selectProductsTitle": "Sélectionner des produits",
+  "activeMissionsTab": "Missions actives",
+  "chooseAMissionLabel": "Choisissez une mission",
+  "viewAllMissionsLabel": "Voir toutes les missions ({count})",
+  "@viewAllMissionsLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "continueButton": "Continuer",
+  "comingSoonTitle": "Bientôt disponible",
+  "happerCatalogComingSoonMessage": "La recherche dans le catalogue Happer arrive bientôt.",
+  "noActiveMissionsMessage": "Aucune mission active pour le moment",
+  "failedToLoadMissions": "Échec du chargement des missions. Veuillez réessayer."
 }

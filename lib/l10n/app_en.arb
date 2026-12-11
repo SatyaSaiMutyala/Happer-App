@@ -1247,5 +1247,32 @@
   "profileCollected": "COLLECTED",
 
   "networkNoInternet": "No internet connection. Please check your network.",
-  "networkTimeout": "Request timed out. Please try again."
+  "networkTimeout": "Request timed out. Please try again.",
+
+  "addProductsTitle": "Add Products",
+  "missionProductsTitle": "Mission Products",
+  "missionProductsSubtitle": "Choose an active mission and add its products",
+  "missionProductsSelectedSubtitle": "{name} selected · {count} products",
+  "@missionProductsSelectedSubtitle": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "happerCatalogTitle": "Happer Catalog",
+  "happerCatalogSubtitle": "Search and add products from the entire Happer brand catalog",
+  "selectProductsTitle": "Select Products",
+  "activeMissionsTab": "Active Missions",
+  "chooseAMissionLabel": "Choose a Mission",
+  "viewAllMissionsLabel": "View all missions ({count})",
+  "@viewAllMissionsLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "continueButton": "Continue",
+  "comingSoonTitle": "Coming Soon",
+  "happerCatalogComingSoonMessage": "Browsing the Happer catalog here is coming soon.",
+  "noActiveMissionsMessage": "No active missions right now",
+  "failedToLoadMissions": "Failed to load missions. Please try again."
 }

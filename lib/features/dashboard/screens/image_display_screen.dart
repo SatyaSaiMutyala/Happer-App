@@ -5,13 +5,14 @@ import 'package:get/get.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:happer_app/features/creator/creator_tab_key.dart';
+import 'package:happer_app/features/missions/data/models/mission_model.dart';
+import 'package:happer_app/features/missions/screens/select_products_screen.dart';
 import 'package:happer_app/features/selfies/controllers/selfie_controller.dart';
 import 'package:happer_app/features/selfies/bindings/selfie_binding.dart';
 import 'package:happer_app/shared/widgets/happer_app_bar.dart';
 import 'package:happer_app/l10n/app_localizations.dart';
 import 'package:happer_app/core/utils/app_l10n.dart';
 import 'package:happer_app/core/utils/snackbar.dart';
-import 'package:shimmer/shimmer.dart';
 
 /// Maximum number of images a single selfie post can contain.
 const int kMaxSelfieImages = 5;
@@ -24,7 +25,7 @@ class _Product {
   final String brandName;
   final String brandPicture;
   final String imageUrl;
-  bool isSelected = false;
+  final String? missionId;
 
   _Product({
     required this.id,
@@ -34,45 +35,22 @@ class _Product {
     required this.brandName,
     required this.brandPicture,
     required this.imageUrl,
+    this.missionId,
   });
 
-  factory _Product.fromJson(Map<String, dynamic> json) {
-    final brandRaw = json['brand_id'];
-    final brandId = brandRaw is Map
-        ? (brandRaw['_id'] as String? ?? '')
-        : (brandRaw as String? ?? '');
-    final brandName =
-        brandRaw is Map ? (brandRaw['name'] as String? ?? '') : '';
-    final brandPicture =
-        brandRaw is Map ? (brandRaw['picture'] as String? ?? '').trim() : '';
-
-    // API returns variant_id as an object with an images array
-    final variantRaw = json['variant_id'];
-    final variantId = variantRaw is Map
-        ? (variantRaw['_id'] as String? ?? '')
-        : (variantRaw as String? ?? '');
-
-    // Prefer variant image; fall back to product_image
-    String imageUrl = '';
-    if (variantRaw is Map) {
-      final imgs = (variantRaw['images'] as List?)
-          ?.whereType<String>()
-          .where((s) => s.trim().isNotEmpty)
-          .toList();
-      if (imgs != null && imgs.isNotEmpty) imageUrl = imgs.first.trim();
-    }
-    if (imageUrl.isEmpty) {
-      imageUrl = (json['product_image'] as String? ?? '').trim();
-    }
-
+  /// Builds the product list for a chosen Mission — the only source of
+  /// taggable products on this screen now (the old free-pick Linked
+  /// Products catalog has been replaced by Mission-scoped selection).
+  factory _Product.fromMission(MissionModel mission, MissionProductModel p) {
     return _Product(
-      id: json['_id'] as String? ?? '',
-      brandId: brandId,
-      variantId: variantId,
-      name: json['name'] as String? ?? appL10n.unknown,
-      brandName: brandName,
-      brandPicture: brandPicture,
-      imageUrl: imageUrl,
+      id: p.productId,
+      brandId: mission.brandId,
+      variantId: p.variantId,
+      name: p.productName.isNotEmpty ? p.productName : appL10n.unknown,
+      brandName: mission.brandName,
+      brandPicture: mission.brandPicture,
+      imageUrl: p.productImage,
+      missionId: mission.id,
     );
   }
 
@@ -80,6 +58,8 @@ class _Product {
         'product_id': id,
         'brand_id': brandId,
         'variant_id': variantId,
+        if (missionId != null && missionId!.isNotEmpty)
+          'mission_id': missionId,
       };
 }
 
@@ -101,8 +81,7 @@ class ImageCropScreen extends StatefulWidget {
 }
 
 class _ImageCropScreenState extends State<ImageCropScreen> {
-  bool _isLoadingProducts = false;
-  List<_Product> _products = [];
+  MissionModel? _selectedMission;
   int _userType = 0;
   final TextEditingController _captionController = TextEditingController();
 
@@ -255,7 +234,6 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     final userType = _selfieController.currentUser.value?.usersType ?? 0;
     setState(() {
       _userType = userType;
-      _isLoadingProducts = userType == 1;
       // Normal users post a single image, so drop anything extra that came
       // from a multi-select before it can reach the upload.
       if (userType != 1 && _images.length > 1) {
@@ -263,44 +241,34 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
         _previewIndex = 0;
       }
     });
-    if (userType != 1) return;
-
-    await _selfieController.fetchProductsList();
-    if (!mounted) return;
-    setState(() {
-      _products = _selfieController.productsList
-          .map((e) => _Product.fromJson(e))
-          .toList();
-      // These are fresh instances, so any earlier picks now point at objects
-      // that no longer exist in the strip.
-      _selectionOrder.clear();
-      _isLoadingProducts = false;
-    });
   }
 
-  /// Products in the order the user picked them. The badge on each card shows
-  /// its position here, so the first tap is always "1" — numbering by list
-  /// position instead would label a lone selection "7" just because it sits
-  /// seventh in the strip.
-  final List<_Product> _selectionOrder = [];
+  /// The products tagged on this look, sourced entirely from the chosen
+  /// Mission — there is no free-pick catalog on this screen anymore.
+  List<_Product> get _selectedProducts {
+    final mission = _selectedMission;
+    if (mission == null) return [];
+    return mission.products
+        .map((p) => _Product.fromMission(mission, p))
+        .toList();
+  }
 
-  void _toggleProduct(_Product product) {
-    setState(() {
-      product.isSelected = !product.isSelected;
-      if (product.isSelected) {
-        _selectionOrder.add(product);
-      } else {
-        // Deselecting closes the gap: the ones picked after it shuffle down.
-        _selectionOrder.remove(product);
-      }
-    });
+  Future<void> _openMissionProducts() async {
+    final result = await Navigator.of(context).push<MissionModel>(
+      MaterialPageRoute(builder: (_) => const SelectProductsScreen()),
+    );
+    if (result != null && mounted) {
+      setState(() => _selectedMission = result);
+    }
+  }
+
+  void _openHapperCatalogStub() {
+    showAppSnackBar(AppLocalizations.of(context).happerCatalogComingSoonMessage);
   }
 
   Future<void> _uploadSelfie() async {
     final l10n = AppLocalizations.of(context);
-    // Submitted in pick order, so the numbering the creator saw on the cards is
-    // the order the products appear on the published look.
-    final selected = List<_Product>.from(_selectionOrder);
+    final selected = _selectedProducts;
 
     if (_userType == 1 && selected.isEmpty) {
       showAppSnackBar(l10n.selectAtLeastOneProduct, isSuccess: false);
@@ -403,7 +371,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l10n.linkProductsTitle,
+                                l10n.addProductsTitle,
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -411,10 +379,13 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              if (_isLoadingProducts)
-                                _buildShimmerCards()
-                              else
-                                _buildProductList(l10n),
+                              _buildMissionProductsCard(l10n),
+                              const SizedBox(height: 10),
+                              _buildHapperCatalogCard(l10n),
+                              if (_selectedMission != null) ...[
+                                const SizedBox(height: 16),
+                                _buildSelectedProductsPreview(),
+                              ],
                             ],
                           ),
                         ),
@@ -692,164 +663,168 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     );
   }
 
-  Widget _buildShimmerCards() {
-    return SizedBox(
-      height: 220,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: 4,
-        itemBuilder: (_, __) => Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            width: 150,
-            margin: const EdgeInsets.only(right: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child:
-                      Container(height: 150, width: 110, color: Colors.white),
-                ),
-                const SizedBox(height: 6),
-                Container(height: 12, width: 120, color: Colors.white),
-                const SizedBox(height: 4),
-                Container(height: 10, width: 80, color: Colors.white),
-              ],
-            ),
+  Widget _buildMissionProductsCard(AppLocalizations l10n) {
+    final mission = _selectedMission;
+    return GestureDetector(
+      onTap: _openMissionProducts,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: mission != null ? const Color(0xFFF3F1FB) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color:
+                mission != null ? const Color(0xFF6C4FD1) : Colors.grey.shade300,
+            width: mission != null ? 1.5 : 1,
           ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F1FB),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(Icons.track_changes_outlined,
+                  color: Color(0xFF6C4FD1)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.missionProductsTitle,
+                    style: const TextStyle(
+                      fontFamily: 'Lato',
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    mission != null
+                        ? l10n.missionProductsSelectedSubtitle(
+                            mission.brandName.isNotEmpty
+                                ? mission.brandName
+                                : mission.name,
+                            mission.products.length,
+                          )
+                        : l10n.missionProductsSubtitle,
+                    style: TextStyle(
+                      fontFamily: 'Lato',
+                      fontSize: 12.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildProductList(AppLocalizations l10n) {
-    if (_products.isEmpty) {
-      return Center(
-        child: Text(l10n.noProductAvailable),
-      );
-    }
-    return SizedBox(
-      height: 220,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: _products.length,
-        itemBuilder: (context, index) {
-          final product = _products[index];
-          return GestureDetector(
-            onTap: () => _toggleProduct(product),
-            child: Container(
-              width: 150,
-              margin: const EdgeInsets.only(right: 12),
+  Widget _buildHapperCatalogCard(AppLocalizations l10n) {
+    return GestureDetector(
+      onTap: _openHapperCatalogStub,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child:
+                  Icon(Icons.storefront_outlined, color: Colors.grey.shade700),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: product.imageUrl.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: product.imageUrl,
-                                width: 150,
-                                height: 150,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) =>
-                                    _imagePlaceholder(),
-                              )
-                            : _imagePlaceholder(),
-                      ),
-                      // Brand logo, top left of the shot — same round badge the
-                      // feed's ProductCard uses, so the two read as one style.
-                      if (product.brandPicture.isNotEmpty)
-                        Positioned(
-                          top: 6,
-                          left: 6,
-                          child: Container(
-                            height: 32,
-                            width: 32,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                              boxShadow: [
-                                BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 4,
-                                    offset: Offset(1, 1))
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(4),
-                            child: ClipOval(
-                              child: CachedNetworkImage(
-                                imageUrl: product.brandPicture,
-                                fit: BoxFit.contain,
-                                placeholder: (_, __) =>
-                                    Container(color: Colors.grey.shade200),
-                                errorWidget: (_, __, ___) => const Icon(
-                                    Icons.store,
-                                    size: 16,
-                                    color: Colors.grey),
-                              ),
-                            ),
-                          ),
-                        ),
-                      // Selection circle. Carries the pick number once chosen —
-                      // a check mark said "selected" but not "which one", and
-                      // the order is what the published look is built from.
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: product.isSelected
-                                ? Colors.black
-                                : Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: product.isSelected
-                                  ? Colors.black
-                                  : Colors.grey,
-                            ),
-                          ),
-                          child: product.isSelected
-                              ? Text(
-                                  '${_selectionOrder.indexOf(product) + 1}',
-                                  style: const TextStyle(
-                                    fontFamily: 'Lato',
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
                   Text(
-                    product.name,
-                    overflow: TextOverflow.ellipsis,
+                    l10n.happerCatalogTitle,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
                       fontFamily: 'Lato',
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
-                    product.brandName,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.grey,
+                    l10n.happerCatalogSubtitle,
+                    style: TextStyle(
                       fontFamily: 'Lato',
-                      fontSize: 12,
+                      fontSize: 12.5,
+                      color: Colors.grey.shade600,
                     ),
                   ),
                 ],
               ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectedProductsPreview() {
+    final products = _selectedProducts;
+    if (products.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 155,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: products.length,
+        itemBuilder: (context, index) {
+          final product = products[index];
+          return Container(
+            width: 110,
+            margin: const EdgeInsets.only(right: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: product.imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: product.imageUrl,
+                          width: 110,
+                          height: 110,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, __, ___) =>
+                              _imagePlaceholder(width: 110, height: 110),
+                        )
+                      : _imagePlaceholder(width: 110, height: 110),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  product.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Lato',
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -857,9 +832,10 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     );
   }
 
-  Widget _imagePlaceholder() => Container(
-        height: 150,
-        width: 110,
+  Widget _imagePlaceholder({double width = 110, double height = 150}) =>
+      Container(
+        height: height,
+        width: width,
         color: Colors.grey.shade200,
         child: const Icon(Icons.shopping_bag_outlined,
             size: 40, color: Colors.grey),

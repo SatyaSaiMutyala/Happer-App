@@ -77,6 +77,9 @@ class ApiEndpoints {
   static String likeSelfie(String id) => '/user/selfies/$id/like';
   static String unlikeSelfie(String id) => '/user/selfies/$id/unlike';
 
+  // Missions
+  static const String getActiveMissions = '/user/missions/get-active-missions';
+
   // Promo / Credit codes
   static const String getMyPromoCode = '/user/promo-codes/me';
   static const String verifyPromoCode = '/user/promo-codes/me';
